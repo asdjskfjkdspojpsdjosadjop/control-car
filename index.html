@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Контроллер управления</title>
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 20% 0%, #353b46, #181c23 55%, #0d1015);
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .rotate-hint {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      background: #181c23;
+      z-index: 10;
+      font-size: 18px;
+    }
+
+    @media screen and (orientation: portrait) {
+      .rotate-hint { display: flex; }
+      .controller   { display: none; }
+    }
+
+    @media screen and (orientation: landscape) {
+      .rotate-hint { display: none; }
+      .controller   { display: flex; }
+    }
+
+    .controller {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 14px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .controls-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: min(4vw, 32px);
+    }
+
+    .left-group,
+    .right-group {
+      display: flex;
+      align-items: flex-end;
+      gap: min(2vw, 20px);
+    }
+
+    .btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+
+      border-radius: 24px;
+      border: 1px solid rgba(0, 0, 0, 0.7);
+      background: radial-gradient(circle at 30% 0%, #ffffff, #d3d7dd 45%, #a9adb5 100%);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 14px 28px rgba(0, 0, 0, 0.9);
+
+      transition:
+        transform 0.08s ease-out,
+        box-shadow 0.08s ease-out,
+        filter 0.08s ease-out;
+    }
+
+    .btn::after {
+      content: "";
+      position: absolute;
+      inset: 5%;
+      border-radius: inherit;
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.45),
+        rgba(255, 255, 255, 0.03)
+      );
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    .btn.pressed {
+      transform: scale(0.93) translateY(4px);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.05),
+        0 6px 10px rgba(0, 0, 0, 0.95);
+      filter: brightness(0.92);
+    }
+
+    /* стрелки */
+
+    .arrow-btn {
+      width: min(40vh, 32vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      background: linear-gradient(to bottom, #7b818a, #4f545c);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.08),
+        0 14px 28px rgba(0,0,0,0.95);
+    }
+
+    .arrow-btn::before {
+      content: "";
+      position: relative;
+      width: 60%;
+      height: 60%;
+      background: #f8fafc;
+      clip-path: polygon(
+        0% 12%,
+        100% 50%,
+        0% 88%
+      );
+      box-shadow: 0 3px 5px rgba(0,0,0,0.75);
+      border-radius: 4px;
+      z-index: 1;
+    }
+
+    .arrow-left::before {
+      transform: scaleX(-1);
+    }
+
+    /* педали — только иконки */
+
+    .pedal {
+      width: min(34vh, 30vw);
+      height: min(48vh, 42vw);
+      border-radius: 0;
+      border: none;
+      background: none;
+      box-shadow: none;
+      padding: 0;
+    }
+
+    .pedal-gas {
+      height: min(38vh, 34vw);
+    }
+
+    .pedal::after {
+      content: none;
+    }
+
+    .pedal-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      transition: transform 0.08s ease-out, filter 0.08s ease-out;
+    }
+
+    .pedal.pressed .pedal-img {
+      transform: scale(0.93) translateY(4px);
+      filter: brightness(0.95) drop-shadow(0 4px 4px rgba(0,0,0,0.8));
+    }
+
+    @media (max-width: 720px) {
+      .controls-row {
+        gap: min(3vw, 24px);
+      }
+      .left-group,
+      .right-group {
+        gap: min(2vw, 18px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="rotate-hint">
+    Поверните телефон горизонтально<br />для удобного управления.
+  </div>
+
+  <div class="controller">
+    <div class="controls-row">
+      <!-- ЛЕВАЯ ГРУППА: стрелки (влево, вправо) -->
+      <div class="left-group">
+        <div class="btn arrow-btn arrow-left"  data-control="left"></div>
+        <div class="btn arrow-btn arrow-right" data-control="right"></div>
+      </div>
+
+      <!-- ПРАВАЯ ГРУППА: педали (ТЕПЕРЬ СНАЧАЛА ГАЗ, ПОТОМ ТОРМОЗ) -->
+      <div class="right-group">
+        <div class="btn pedal pedal-gas" data-control="gas">
+          <img
+            src="https://i.ibb.co/Hp2hcjh3/car-pedals-2-1.png"
+            alt="Газ"
+            class="pedal-img"
+          />
+        </div>
+        <div class="btn pedal pedal-brake" data-control="brake">
+          <img
+            src="https://i.ibb.co/vxCBzxsN/car-pedals-2.png"
+            alt="Тормоз"
+            class="pedal-img"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function attachButtonEvents(btn) {
+      const name = btn.dataset.control;
+
+      const press = (e) => {
+        e.preventDefault();
+        btn.setPointerCapture?.(e.pointerId);
+        btn.classList.add("pressed");
+        // sendCommand(name, "down");
+      };
+
+      const release = () => {
+        btn.classList.remove("pressed");
+        // sendCommand(name, "up");
+      };
+
+      btn.addEventListener("pointerdown", press);
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointerleave", release);
+      btn.addEventListener("pointercancel", release);
+    }
+
+    document.querySelectorAll(".btn").forEach(attachButtonEvents);
+
+    function sendCommand(control, state) {
+      console.log("Command:", control, state);
+      // тут можно сделать WebSocket / fetch
+    }
+  </script>
+</body>
+</html>
